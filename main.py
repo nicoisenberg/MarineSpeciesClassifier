@@ -5,7 +5,7 @@ from pathlib import Path
 from src.dataset import create_dataloader, create_dataset, split_dataset
 from src.model import MarineClassifier
 from src.plotting import plot_training_history
-from src.training import train_model
+from src.training import train_model, evaluate_model
 
 
 def main():
@@ -73,6 +73,17 @@ def main():
     )
 
     plot_training_history(history, output_path)
+
+    test_loss, test_accuracy = evaluate_model(
+        model=model,
+        dataloader=test_dataloader,
+        loss_function=loss_function
+    )
+
+    print(
+        f"Test Loss: {test_loss:.4f} | "
+        f"Test Accuracy: {test_accuracy:.2%}"
+    )
     
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ def train_model(model, training_dataloader, validation_dataloader, loss_function
             predictions = torch.argmax(output, dim=1)
             true_predictions += (predictions == labels).sum().item()
 
-        validation_loss, validation_accuracy = validate_model(
+        validation_loss, validation_accuracy = evaluate_model(
             model=model,
             dataloader=validation_dataloader,
             loss_function=loss_function
@@ -51,7 +51,7 @@ def train_model(model, training_dataloader, validation_dataloader, loss_function
     return model, history
 
 
-def validate_model(model, dataloader, loss_function):
+def evaluate_model(model, dataloader, loss_function):
     model.eval()
     loss_sum = 0
     samples = 0
