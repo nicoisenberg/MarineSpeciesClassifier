@@ -2,11 +2,16 @@ import torch
 
 
 def train_model(model, training_dataloader, validation_dataloader, loss_function, optimizer, epochs):
+    history = {
+        "training_loss": [],
+        "validation_loss": [],
+        "training_accuracy": [],
+        "validation_accuracy": []
+    }
     
     for epoch in range(epochs):
         model.train()
         loss_sum = 0
-        batch_sum = 0
         samples = 0
         true_predictions = 0
         
@@ -17,7 +22,6 @@ def train_model(model, training_dataloader, validation_dataloader, loss_function
             loss.backward()
             optimizer.step()
             loss_sum += loss.item() * len(labels)
-            batch_sum += 1
             samples += len(labels)
             predictions = torch.argmax(output, dim=1)
             true_predictions += (predictions == labels).sum().item()
@@ -28,15 +32,23 @@ def train_model(model, training_dataloader, validation_dataloader, loss_function
             loss_function=loss_function
         )
 
+        training_loss = loss_sum / samples
+        training_accuracy = true_predictions / samples
+
+        history["training_loss"].append(training_loss)
+        history["training_accuracy"].append(training_accuracy)
+        history["validation_loss"].append(validation_loss)
+        history["validation_accuracy"].append(validation_accuracy)
+
         print(
             f"Epoch: {epoch + 1} | "
-            f"Train loss: {loss_sum / samples:.4f} | "
+            f"Train loss: {training_loss:.4f} | "
             f"Val loss: {validation_loss:.4f} | "
-            f"Train acc: {true_predictions / samples:.2%} | "
+            f"Train acc: {training_accuracy:.2%} | "
             f"Val acc: {validation_accuracy:.2%}"
         )
-        
-    return model
+
+    return model, history
 
 
 def validate_model(model, dataloader, loss_function):

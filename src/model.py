@@ -35,7 +35,7 @@ class MarineClassifier(nn.Module):
 
         self.flatten = nn.Flatten()
 
-        self. classifier = nn.Linear(50176, 3)
+        self.classifier = nn.Linear(50176, 3)
 
     def forward(self, x):
         x = self.conv1(x)

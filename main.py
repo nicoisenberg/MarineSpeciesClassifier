@@ -1,9 +1,11 @@
 import torch
 import torch.nn as nn
 
+from pathlib import Path
 from src.dataset import create_dataloader, create_dataset, split_dataset
 from src.model import MarineClassifier
-from src.training import train_model, validate_model
+from src.plotting import plot_training_history
+from src.training import train_model
 
 
 def main():
@@ -42,9 +44,6 @@ def main():
         shuffle=False
     )
 
-    for images, labels in training_dataloader:
-        print(labels)
-
     print(f"Batches of the training dataloader: {len(training_dataloader)}")
     print(f"Batches of the validation dataloader: {len(validation_dataloader)}")
     print(f"Batches of the test dataloader: {len(test_dataloader)}")
@@ -58,7 +57,7 @@ def main():
 
     loss_function = nn.CrossEntropyLoss()
 
-    model = train_model(
+    model, history = train_model(
         model=model,
         training_dataloader=training_dataloader,
         validation_dataloader=validation_dataloader,
@@ -67,11 +66,13 @@ def main():
         epochs=20
     )
 
-    model = validate_model(
-        model=model,
-        dataloader=validation_dataloader,
-        loss_function=loss_function
+    output_path = Path("output")
+    output_path.mkdir(
+        parents=True,
+        exist_ok=True
     )
+
+    plot_training_history(history, output_path)
     
 
 if __name__ == "__main__":
