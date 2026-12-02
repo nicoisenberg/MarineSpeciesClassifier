@@ -10,6 +10,14 @@ from src.training import train_model, evaluate_model
 
 
 def main():
+
+    if torch.cuda.is_available():
+        device = torch.device("cuda")
+    else:
+        device = torch.device("cpu")
+
+    print(f"Selected device: {device}")
+
     dataset = create_dataset("./data")
 
     print(f"Class names: {dataset.classes}")
@@ -49,7 +57,9 @@ def main():
     print(f"Batches of the validation dataloader: {len(validation_dataloader)}")
     print(f"Batches of the test dataloader: {len(test_dataloader)}")
 
-    model = MarineClassifier()
+    model = MarineClassifier().to(device)
+
+    print(f"Model device: {next(model.parameters()).device}")
 
     optimizer = torch.optim.SGD(
             model.parameters(),
@@ -64,7 +74,8 @@ def main():
         validation_dataloader=validation_dataloader,
         loss_function=loss_function,
         optimizer=optimizer,
-        epochs=20
+        epochs=20,
+        device=device
     )
 
     output_path = Path("output")
@@ -78,7 +89,8 @@ def main():
     test_loss, test_accuracy = evaluate_model(
         model=model,
         dataloader=test_dataloader,
-        loss_function=loss_function
+        loss_function=loss_function,
+        device=device
     )
 
     print(
@@ -91,16 +103,18 @@ def main():
         output_path=output_path
     )
 
-    loaded_model = MarineClassifier() 
+    loaded_model = MarineClassifier().to(device)
     loaded_model = load_model(
         model=loaded_model,
-        model_path=output_path / "model.pth"
+        model_path=output_path / "model.pth",
+        device=device
     )
 
     loaded_model_test_loss, loaded_model_test_accuracy = evaluate_model(
         model=loaded_model,
         dataloader=test_dataloader,
-        loss_function=loss_function
+        loss_function=loss_function,
+        device=device
     )
 
     print(

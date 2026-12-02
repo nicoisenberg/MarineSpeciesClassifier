@@ -1,7 +1,7 @@
 import torch
 
 
-def train_model(model, training_dataloader, validation_dataloader, loss_function, optimizer, epochs):
+def train_model(model, training_dataloader, validation_dataloader, loss_function, optimizer, epochs, device):
     history = {
         "training_loss": [],
         "validation_loss": [],
@@ -16,6 +16,8 @@ def train_model(model, training_dataloader, validation_dataloader, loss_function
         true_predictions = 0
         
         for images, labels in training_dataloader:
+            images = images.to(device)
+            labels = labels.to(device)
             optimizer.zero_grad()
             output = model(images)
             loss = loss_function(output, labels)
@@ -29,7 +31,8 @@ def train_model(model, training_dataloader, validation_dataloader, loss_function
         validation_loss, validation_accuracy = evaluate_model(
             model=model,
             dataloader=validation_dataloader,
-            loss_function=loss_function
+            loss_function=loss_function,
+            device=device
         )
 
         training_loss = loss_sum / samples
@@ -51,7 +54,7 @@ def train_model(model, training_dataloader, validation_dataloader, loss_function
     return model, history
 
 
-def evaluate_model(model, dataloader, loss_function):
+def evaluate_model(model, dataloader, loss_function, device):
     model.eval()
     loss_sum = 0
     samples = 0
@@ -59,6 +62,8 @@ def evaluate_model(model, dataloader, loss_function):
     
     with torch.no_grad():
         for images, labels in dataloader:
+            images = images.to(device)
+            labels = labels.to(device)
             output = model(images)
             loss = loss_function(output, labels)
             loss_sum += loss.item() * len(labels)
