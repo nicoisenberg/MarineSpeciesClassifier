@@ -4,6 +4,7 @@ import torch.nn as nn
 from pathlib import Path
 from src.dataset import create_dataloader, create_dataset, split_dataset
 from src.model import MarineClassifier
+from src.model_io import save_model, load_model
 from src.plotting import plot_training_history
 from src.training import train_model, evaluate_model
 
@@ -84,7 +85,29 @@ def main():
         f"Test Loss: {test_loss:.4f} | "
         f"Test Accuracy: {test_accuracy:.2%}"
     )
-    
+
+    save_model(
+        model=model,
+        output_path=output_path
+    )
+
+    loaded_model = MarineClassifier() 
+    loaded_model = load_model(
+        model=loaded_model,
+        model_path=output_path / "model.pth"
+    )
+
+    loaded_model_test_loss, loaded_model_test_accuracy = evaluate_model(
+        model=loaded_model,
+        dataloader=test_dataloader,
+        loss_function=loss_function
+    )
+
+    print(
+        f"Test Loss Loaded Model: {loaded_model_test_loss:.4f} | "
+        f"Test Accuracy Loaded Model: {loaded_model_test_accuracy:.2%}"
+    )
+
 
 if __name__ == "__main__":
     main()
