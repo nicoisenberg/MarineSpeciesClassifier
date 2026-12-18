@@ -1,6 +1,6 @@
-
 import torch
-from torch.utils.data import DataLoader, random_split
+from sklearn.model_selection import train_test_split
+from torch.utils.data import DataLoader, random_split, Subset
 from torchvision import datasets, transforms
 
 
@@ -49,4 +49,19 @@ def split_dataset(dataset, training_percentage, validation_percentage):
     )
 
     return training_dataset, validation_dataset, test_dataset
-    
+
+
+def split_training_dataset(dataset, validation_percentage):
+    indices = list(range(len(dataset)))
+    labels = dataset.targets
+    training_indices, validation_indices = train_test_split(
+        indices,
+        test_size=validation_percentage,
+        stratify=labels,
+        random_state=42
+    )
+
+    training_dataset = Subset(dataset, training_indices)
+    validation_dataset = Subset(dataset, validation_indices)
+
+    return training_dataset, validation_dataset

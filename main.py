@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 
 from pathlib import Path
-from src.dataset import create_dataloader, create_dataset, split_dataset
+from src.dataset import create_dataloader, create_dataset, split_training_dataset
 from src.model import MarineClassifier
 from src.model_io import save_model, load_model
 from src.plotting import plot_training_history
@@ -18,38 +18,34 @@ def main():
 
     print(f"Selected device: {device}")
 
-    dataset = create_dataset("./data")
+    dataset = create_dataset("./data/aqua20/train")
+    test_dataset = create_dataset("./data/aqua20/test")
 
-    print(f"Class names: {dataset.classes}")
-    print(f"Class indexes: {dataset.class_to_idx}")
-    print(f"Number of images: {len(dataset)}")
+    if dataset.class_to_idx != test_dataset.class_to_idx:
+        raise ValueError("Training and test class mapping do not match.")
 
-    training_dataset, validation_dataset, test_dataset = split_dataset(
+    training_dataset, validation_dataset = split_training_dataset(
         dataset,
-        training_percentage=0.5,
-        validation_percentage=0.25
+        validation_percentage=0.2
     )
 
     print(f"Number of training images: {len(training_dataset)}")
     print(f"Number of validation images: {len(validation_dataset)}")
     print(f"Number of test images: {len(test_dataset)}")
-    print(f"Training images indices: {training_dataset.indices}")
-    print(f"Validation images indices: {validation_dataset.indices}")
-    print(f"Test images indices: {test_dataset.indices}")
 
     training_dataloader = create_dataloader(
         training_dataset,
-        batch_size=2,
+        batch_size=16,
         shuffle=True
     )
     validation_dataloader = create_dataloader(
         validation_dataset,
-        batch_size=2,
+        batch_size=16,
         shuffle=False
     )
     test_dataloader = create_dataloader(
         test_dataset,
-        batch_size=2,
+        batch_size=16,
         shuffle=False
     )
 
