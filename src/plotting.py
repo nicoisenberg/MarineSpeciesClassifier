@@ -1,4 +1,5 @@
 import matplotlib.pyplot as plt
+from sklearn.metrics import ConfusionMatrixDisplay   
 
 
 def plot_training_history(history, output_path):
@@ -64,4 +65,14 @@ def plot_training_history(history, output_path):
     plt.close()
 
 
+def plot_confusion_matrix(matrix, class_names, output_path):
+    display = ConfusionMatrixDisplay(
+        confusion_matrix=matrix,
+        display_labels=class_names
+    )
 
+    display.plot(cmap="Blues")
+    plt.title("Confusion Matrix")
+    plt.tight_layout()
+    plt.savefig(output_path / "confusion_matrix.png")
+    plt.close()
