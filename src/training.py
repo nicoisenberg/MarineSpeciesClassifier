@@ -12,6 +12,7 @@ def train_model(model, training_dataloader, validation_dataloader, loss_function
     for epoch in range(epochs):
         model.train()
         loss_sum = 0
+        epoch_weight = 0
         samples = 0
         true_predictions = 0
         
@@ -21,9 +22,17 @@ def train_model(model, training_dataloader, validation_dataloader, loss_function
             optimizer.zero_grad()
             output = model(images)
             loss = loss_function(output, labels)
+            
+            if loss_function.weight is None:
+                batch_weight = len(labels)
+            else:
+                batch_weights = loss_function.weight[labels]
+                batch_weight = batch_weights.sum().item()
+            
             loss.backward()
             optimizer.step()
-            loss_sum += loss.item() * len(labels)
+            loss_sum += loss.item() * batch_weight
+            epoch_weight += batch_weight
             samples += len(labels)
             predictions = torch.argmax(output, dim=1)
             true_predictions += (predictions == labels).sum().item()
@@ -35,7 +44,7 @@ def train_model(model, training_dataloader, validation_dataloader, loss_function
             device=device
         )
 
-        training_loss = loss_sum / samples
+        training_loss = loss_sum / epoch_weight
         training_accuracy = true_predictions / samples
 
         history["training_loss"].append(training_loss)
@@ -57,6 +66,7 @@ def train_model(model, training_dataloader, validation_dataloader, loss_function
 def evaluate_model(model, dataloader, loss_function, device):
     model.eval()
     loss_sum = 0
+    total_weight_sum = 0
     samples = 0
     true_predictions = 0
     
@@ -66,12 +76,19 @@ def evaluate_model(model, dataloader, loss_function, device):
             labels = labels.to(device)
             output = model(images)
             loss = loss_function(output, labels)
-            loss_sum += loss.item() * len(labels)
+
+            if loss_function.weight is None:
+                batch_weight = len(labels)
+            else:
+                batch_weights = loss_function.weight[labels]
+                batch_weight = batch_weights.sum().item()
+            loss_sum += loss.item() * batch_weight
             predictions = torch.argmax(output, dim=1)
             samples += len(labels)
+            total_weight_sum += batch_weight
             true_predictions += (predictions == labels).sum().item()
 
-    average_loss = loss_sum / samples
+    average_loss = loss_sum / total_weight_sum
     accuracy = true_predictions / samples
     
     return average_loss, accuracy

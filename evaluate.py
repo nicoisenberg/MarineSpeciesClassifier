@@ -33,30 +33,39 @@ def main():
 
     print(f"Batches of the validation dataloader: {len(validation_dataloader)}")
 
+    output_path = Path("output")
     model = MarineClassifier().to(device)
     print(f"Model device: {next(model.parameters()).device}")
-    model_path = Path("output") / "model.pth"
+    model_path = output_path / "model.pth"
     model = load_model(
         model=model,
         model_path=model_path,
         device=device
     )
 
-    actual_labels, predicted_labels = collect_predictions(
+    class_names = dataset.classes
+    
+    evaluate_classifier(
         model=model,
-        dataloader=validation_dataloader,
-        device=device
+        dataloader = validation_dataloader,
+        class_names=class_names,
+        output_path=output_path,
+        device=device        
     )
 
-    class_names = dataset.classes
+
+def evaluate_classifier(model, dataloader, class_names, output_path, device):
+    actual_labels, predicted_labels = collect_predictions(
+        model=model,
+        dataloader=dataloader,
+        device=device
+    )
 
     confusion_matrix = calculate_confusion_matrix(
         actual_labels=actual_labels,
         predicted_labels=predicted_labels,
         class_names=class_names
     )
-
-    output_path = Path("output")
 
     plot_confusion_matrix(
         matrix=confusion_matrix,

@@ -1,4 +1,5 @@
 import torch
+from collections import Counter
 from sklearn.model_selection import train_test_split
 from torch.utils.data import DataLoader, random_split, Subset
 from torchvision import datasets, transforms
@@ -65,3 +66,25 @@ def split_training_dataset(dataset, validation_percentage):
     validation_dataset = Subset(dataset, validation_indices)
 
     return training_dataset, validation_dataset
+
+
+def calculate_class_weights(training_dataset, num_classes):
+    labels = []
+    for index in training_dataset.indices:
+        labels.append(training_dataset.dataset.targets[index])
+
+    class_counts = Counter(labels)
+    updated_weights = []
+    total_images = len(training_dataset)
+    
+    for class_index in range(num_classes):
+        if class_counts[class_index] > 0:
+            weight = total_images / (num_classes * class_counts[class_index])
+            updated_weights.append(weight)
+        else:
+            raise ValueError(f"Class count of class {class_index} is 0") 
+
+    updated_weights = torch.tensor(updated_weights, dtype=torch.float32)
+    
+    return updated_weights
+

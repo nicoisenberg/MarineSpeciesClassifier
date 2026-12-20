@@ -1,15 +1,42 @@
+import argparse
 import torch
 import torch.nn as nn
 
+from evaluate import evaluate_classifier
 from pathlib import Path
-from src.dataset import create_dataloader, create_dataset, split_training_dataset
+from src.dataset import calculate_class_weights, create_dataloader, create_dataset, split_training_dataset
 from src.model import MarineClassifier
-from src.model_io import save_model, load_model
+from src.model_io import save_model
 from src.plotting import plot_training_history
-from src.training import train_model, evaluate_model
+from src.training import train_model
+
+
+def parse_arguments():
+    parser = argparse.ArgumentParser(
+        description="Classification of marine images."
+    )
+
+    parser.add_argument(
+        "-o",
+        "--output",
+        default="output",
+        help="Output file path"
+    )
+
+    args = parser.parse_args()
+
+    return args
 
 
 def main():
+
+    args = parse_arguments()
+    
+    output_path = Path(args.output)
+    output_path.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
     if torch.cuda.is_available():
         device = torch.device("cuda")
@@ -53,6 +80,13 @@ def main():
     print(f"Batches of the validation dataloader: {len(validation_dataloader)}")
     print(f"Batches of the test dataloader: {len(test_dataloader)}")
 
+    class_weights = calculate_class_weights(
+        training_dataset=training_dataset,
+        num_classes=len(dataset.classes)
+    )
+    class_weights = class_weights.to(device)
+    print(f"Updates weights: {class_weights}")
+
     model = MarineClassifier().to(device)
 
     print(f"Model device: {next(model.parameters()).device}")
@@ -62,7 +96,7 @@ def main():
             lr=0.01
     )   
 
-    loss_function = nn.CrossEntropyLoss()
+    loss_function = nn.CrossEntropyLoss(weight=class_weights)
 
     model, history = train_model(
         model=model,
@@ -74,48 +108,19 @@ def main():
         device=device
     )
 
-    output_path = Path("output")
-    output_path.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
     plot_training_history(history, output_path)
-
-    test_loss, test_accuracy = evaluate_model(
-        model=model,
-        dataloader=test_dataloader,
-        loss_function=loss_function,
-        device=device
-    )
-
-    print(
-        f"Test Loss: {test_loss:.4f} | "
-        f"Test Accuracy: {test_accuracy:.2%}"
-    )
 
     save_model(
         model=model,
         output_path=output_path
     )
 
-    loaded_model = MarineClassifier().to(device)
-    loaded_model = load_model(
-        model=loaded_model,
-        model_path=output_path / "model.pth",
+    evaluate_classifier(
+        model=model,
+        dataloader=validation_dataloader,
+        class_names=dataset.classes,
+        output_path=output_path,
         device=device
-    )
-
-    loaded_model_test_loss, loaded_model_test_accuracy = evaluate_model(
-        model=loaded_model,
-        dataloader=test_dataloader,
-        loss_function=loss_function,
-        device=device
-    )
-
-    print(
-        f"Test Loss Loaded Model: {loaded_model_test_loss:.4f} | "
-        f"Test Accuracy Loaded Model: {loaded_model_test_accuracy:.2%}"
     )
 
 
