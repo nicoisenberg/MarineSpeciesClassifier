@@ -38,6 +38,14 @@ def parse_arguments():
     )
 
     parser.add_argument(
+        "-p",
+        "--patience",
+        type=int,
+        default=5,
+        help="Number of consecutive epochs without improvement in validation loss before stopping training."
+    )
+
+    parser.add_argument(
         "-w",
         "--adapt-weights",
         action="store_true",
@@ -48,6 +56,9 @@ def parse_arguments():
 
     if args.epochs < 1:
         parser.error("--epochs must be greater than zero.")
+
+    if args.patience < 1:
+        parser.error("--patience must be greater than zero")
 
     return args
 
@@ -134,7 +145,8 @@ def main():
         optimizer=optimizer,
         epochs=args.epochs,
         device=device,
-        output_path=output_path
+        output_path=output_path,
+        patience=args.patience
     )
 
     plot_training_history(history, output_path)

@@ -2,7 +2,7 @@ import torch
 from src.model_io import save_model, load_model
 
 
-def train_model(model, training_dataloader, validation_dataloader, loss_function, optimizer, epochs, device, output_path):
+def train_model(model, training_dataloader, validation_dataloader, loss_function, optimizer, epochs, device, output_path, patience):
     history = {
         "training_loss": [],
         "validation_loss": [],
@@ -12,6 +12,7 @@ def train_model(model, training_dataloader, validation_dataloader, loss_function
 
     best_validation_loss = float("inf")
     best_epoch = 0
+    epochs_without_improvement = 0
 
     
     for epoch in range(epochs):
@@ -56,6 +57,9 @@ def train_model(model, training_dataloader, validation_dataloader, loss_function
                 model=model,
                 output_path=output_path
             )
+            epochs_without_improvement = 0 
+        else:
+            epochs_without_improvement += 1
 
         training_loss = loss_sum / epoch_weight
         training_accuracy = true_predictions / samples
@@ -73,6 +77,14 @@ def train_model(model, training_dataloader, validation_dataloader, loss_function
             f"Val acc: {validation_accuracy:.2%}"
         )
 
+        if epochs_without_improvement >= patience:
+            print(
+                f"Early stopping at epoch {epoch + 1}. "
+                f"No improvement in validation loss for "
+                f"{epochs_without_improvement} consecutive epochs."
+            )
+            break
+        
     print(
         f"Best epoch: {best_epoch + 1}\n"
         f"Best validation loss: {best_validation_loss:.4f}"
