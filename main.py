@@ -6,7 +6,6 @@ from evaluate import evaluate_classifier
 from pathlib import Path
 from src.dataset import calculate_class_weights, create_dataloader, create_dataset, split_training_dataset
 from src.model import MarineClassifier
-from src.model_io import save_model
 from src.plotting import plot_training_history
 from src.training import train_model
 
@@ -134,15 +133,11 @@ def main():
         loss_function=loss_function,
         optimizer=optimizer,
         epochs=args.epochs,
-        device=device
+        device=device,
+        output_path=output_path
     )
 
     plot_training_history(history, output_path)
-
-    save_model(
-        model=model,
-        output_path=output_path
-    )
 
     evaluate_classifier(
         model=model,

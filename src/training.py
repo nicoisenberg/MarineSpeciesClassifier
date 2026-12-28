@@ -1,13 +1,18 @@
 import torch
+from src.model_io import save_model, load_model
 
 
-def train_model(model, training_dataloader, validation_dataloader, loss_function, optimizer, epochs, device):
+def train_model(model, training_dataloader, validation_dataloader, loss_function, optimizer, epochs, device, output_path):
     history = {
         "training_loss": [],
         "validation_loss": [],
         "training_accuracy": [],
         "validation_accuracy": []
     }
+
+    best_validation_loss = float("inf")
+    best_epoch = 0
+
     
     for epoch in range(epochs):
         model.train()
@@ -44,6 +49,14 @@ def train_model(model, training_dataloader, validation_dataloader, loss_function
             device=device
         )
 
+        if validation_loss < best_validation_loss:
+            best_validation_loss = validation_loss
+            best_epoch = epoch
+            save_model(
+                model=model,
+                output_path=output_path
+            )
+
         training_loss = loss_sum / epoch_weight
         training_accuracy = true_predictions / samples
 
@@ -59,6 +72,27 @@ def train_model(model, training_dataloader, validation_dataloader, loss_function
             f"Train acc: {training_accuracy:.2%} | "
             f"Val acc: {validation_accuracy:.2%}"
         )
+
+    print(
+        f"Best epoch: {best_epoch + 1}\n"
+        f"Best validation loss: {best_validation_loss:.4f}"
+    )
+
+    model_path = output_path / "model.pth"
+    model = load_model(
+        model=model,
+        model_path=model_path,
+        device=device
+    )
+
+    recalculated_validation_loss, _ = evaluate_model(
+        model=model,
+        dataloader=validation_dataloader,
+        loss_function=loss_function,
+        device=device
+    )
+
+    print(f"Recalculated validation loss: {recalculated_validation_loss:.4f}")
 
     return model, history
 
