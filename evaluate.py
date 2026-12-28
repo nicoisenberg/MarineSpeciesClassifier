@@ -20,6 +20,7 @@ def main():
 
     _, validation_dataset = split_training_dataset(
         dataset,
+        dataset,
         validation_percentage=0.2
     )
 

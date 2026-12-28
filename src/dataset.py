@@ -5,11 +5,20 @@ from torch.utils.data import DataLoader, random_split, Subset
 from torchvision import datasets, transforms
 
 
-def create_dataset(path):
-    transform = transforms.Compose([
-        transforms.Resize((224, 224)),
-        transforms.ToTensor()
-    ])
+def create_dataset(path, augment=False):
+    if augment:
+        transform = transforms.Compose([
+            transforms.Resize((224, 224)),
+            transforms.RandomHorizontalFlip(p=0.5),
+            transforms.RandomRotation(degrees=10),
+            transforms.ColorJitter(brightness=0.2, contrast=0.2),
+            transforms.ToTensor()
+        ])
+    else:
+        transform = transforms.Compose([
+            transforms.Resize((224, 224)),
+            transforms.ToTensor()
+        ])
 
     dataset = datasets.ImageFolder(
         path,
@@ -52,9 +61,12 @@ def split_dataset(dataset, training_percentage, validation_percentage):
     return training_dataset, validation_dataset, test_dataset
 
 
-def split_training_dataset(dataset, validation_percentage):
-    indices = list(range(len(dataset)))
-    labels = dataset.targets
+def split_training_dataset(training_source, validation_source, validation_percentage):
+    if training_source.samples != validation_source.samples:
+        raise ValueError("Training and validation sources must contain identical samples in the same order.")
+    
+    indices = list(range(len(training_source)))
+    labels = training_source.targets
     training_indices, validation_indices = train_test_split(
         indices,
         test_size=validation_percentage,
@@ -62,8 +74,8 @@ def split_training_dataset(dataset, validation_percentage):
         random_state=42
     )
 
-    training_dataset = Subset(dataset, training_indices)
-    validation_dataset = Subset(dataset, validation_indices)
+    training_dataset = Subset(training_source, training_indices)
+    validation_dataset = Subset(validation_source, validation_indices)
 
     return training_dataset, validation_dataset
 

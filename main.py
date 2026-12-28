@@ -17,13 +17,38 @@ def parse_arguments():
     )
 
     parser.add_argument(
+        "-a",
+        "--augment",
+        action="store_true",
+        help="Add augmentation to the datasets"
+    )
+
+    parser.add_argument(
+        "-e",
+        "--epochs",
+        type=int,
+        default=20,
+        help="Number of epochs for model training"
+    )
+
+    parser.add_argument(
         "-o",
         "--output",
         default="output",
         help="Output file path"
     )
 
+    parser.add_argument(
+        "-w",
+        "--adapt-weights",
+        action="store_true",
+        help="Adapt weights based on class distribution"
+    )
+
     args = parser.parse_args()
+
+    if args.epochs < 1:
+        parser.error("--epochs must be greater than zero.")
 
     return args
 
@@ -45,14 +70,16 @@ def main():
 
     print(f"Selected device: {device}")
 
-    dataset = create_dataset("./data/aqua20/train")
+    training_source = create_dataset("./data/aqua20/train", args.augment)
+    validation_source = create_dataset("./data/aqua20/train")
     test_dataset = create_dataset("./data/aqua20/test")
 
-    if dataset.class_to_idx != test_dataset.class_to_idx:
+    if training_source.class_to_idx != test_dataset.class_to_idx:
         raise ValueError("Training and test class mapping do not match.")
 
     training_dataset, validation_dataset = split_training_dataset(
-        dataset,
+        training_source,
+        validation_source,
         validation_percentage=0.2
     )
 
@@ -80,12 +107,16 @@ def main():
     print(f"Batches of the validation dataloader: {len(validation_dataloader)}")
     print(f"Batches of the test dataloader: {len(test_dataloader)}")
 
-    class_weights = calculate_class_weights(
-        training_dataset=training_dataset,
-        num_classes=len(dataset.classes)
-    )
-    class_weights = class_weights.to(device)
-    print(f"Updates weights: {class_weights}")
+    if args.adapt_weights:
+        class_weights = calculate_class_weights(
+            training_dataset=training_dataset,
+            num_classes=len(training_source.classes)
+        )
+        class_weights = class_weights.to(device)
+        print(f"Class weights: {class_weights}")
+        loss_function = nn.CrossEntropyLoss(weight=class_weights)
+    else:
+        loss_function = nn.CrossEntropyLoss()
 
     model = MarineClassifier().to(device)
 
@@ -96,15 +127,13 @@ def main():
             lr=0.01
     )   
 
-    loss_function = nn.CrossEntropyLoss(weight=class_weights)
-
     model, history = train_model(
         model=model,
         training_dataloader=training_dataloader,
         validation_dataloader=validation_dataloader,
         loss_function=loss_function,
         optimizer=optimizer,
-        epochs=20,
+        epochs=args.epochs,
         device=device
     )
 
@@ -118,7 +147,7 @@ def main():
     evaluate_classifier(
         model=model,
         dataloader=validation_dataloader,
-        class_names=dataset.classes,
+        class_names=training_source.classes,
         output_path=output_path,
         device=device
     )
